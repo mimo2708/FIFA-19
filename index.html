@@ -1,1 +1,216 @@
+  <!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIFA 19</title>
+<style>
+body {
+  background: #101820;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+}
+h1 { color: gold; }
+canvas {
+  width: 100%;
+  max-width: 900px;
+  background: green;
+  border: 4px solid white;
+}
+button {
+  padding: 15px 30px;
+  background: gold;
+  border: none;
+  font-weight: bold;
+  margin: 15px;
+}
+</style>
+</head>
+<body>
 
+<h1>⚽ FIFA 19</h1>
+<h2 id="score">0 - 0</h2>
+<canvas id="game" width="900" height="520"></canvas>
+<p>Move: WASD or arrow keys</p>
+<p>Shoot: SPACE | Sprint: SHIFT</p>
+<button onclick="restart()">NEW MATCH</button>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let keys = {};
+let blue = 0, red = 0, time = 90;
+let over = false;
+
+let player = {x:250,y:260,r:19};
+let enemy = {x:650,y:260,r:19};
+let keeper = {x:850,y:260};
+let ball = {x:450,y:260,r:9,vx:0,vy:0};
+
+document.addEventListener("keydown",e=>{
+ keys[e.key.toLowerCase()]=true;
+ if(e.code==="Space"){e.preventDefault();shoot();}
+});
+document.addEventListener("keyup",e=>{
+ keys[e.key.toLowerCase()]=false;
+});
+
+function distance(a,b){
+ return Math.hypot(a.x-b.x,a.y-b.y);
+}
+
+function shoot(){
+ if(distance(player,ball)<60){
+  let a=Math.atan2(ball.y-player.y,ball.x-player.x);
+  ball.vx=Math.cos(a)*11;
+  ball.vy=Math.sin(a)*11;
+ }
+}
+
+function draw(){
+ ctx.fillStyle="#218c43";
+ ctx.fillRect(0,0,900,520);
+
+ for(let i=0;i<10;i++){
+  ctx.fillStyle=i%2?"#26994b":"#218c43";
+  ctx.fillRect(i*90,0,90,520);
+ }
+
+ ctx.strokeStyle="white";
+ ctx.lineWidth=4;
+ ctx.strokeRect(10,10,880,500);
+ ctx.beginPath();
+ ctx.moveTo(450,10);
+ ctx.lineTo(450,510);
+ ctx.stroke();
+ ctx.beginPath();
+ ctx.arc(450,260,75,0,Math.PI*2);
+ ctx.stroke();
+ ctx.strokeRect(10,160,120,200);
+ ctx.strokeRect(770,160,120,200);
+
+ function footballer(p,color,num){
+  ctx.fillStyle=color;
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle="white";
+  ctx.font="bold 15px Arial";
+  ctx.textAlign="center";
+  ctx.fillText(num,p.x,p.y+5);
+ }
+
+ footballer(player,"#1685ff","10");
+ footballer(enemy,"red","9");
+
+ ctx.fillStyle="orange";
+ ctx.beginPath();
+ ctx.arc(keeper.x,keeper.y,23,0,Math.PI*2);
+ ctx.fill();
+
+ ctx.fillStyle="white";
+ ctx.beginPath();
+ ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);
+ ctx.fill();
+
+ ctx.font="bold 22px Arial";
+ ctx.fillText("TIME: "+Math.ceil(time),450,40);
+
+ if(over){
+  ctx.fillStyle="gold";
+  ctx.font="bold 40px Arial";
+  ctx.fillText("FULL TIME!",450,250);
+ }
+}
+
+function update(){
+ if(over)return;
+
+ time-=1/60;
+ if(time<=0){time=0;over=true;}
+
+ let speed=keys["shift"]?5:3.5;
+
+ if(keys["w"]||keys["arrowup"])player.y-=speed;
+ if(keys["s"]||keys["arrowdown"])player.y+=speed;
+ if(keys["a"]||keys["arrowleft"])player.x-=speed;
+ if(keys["d"]||keys["arrowright"])player.x+=speed;
+
+ player.x=Math.max(25,Math.min(875,player.x));
+ player.y=Math.max(25,Math.min(495,player.y));
+
+ let dx=ball.x-enemy.x;
+ let dy=ball.y-enemy.y;
+ let d=Math.hypot(dx,dy);
+ if(d>1){
+  enemy.x+=dx/d*2;
+  enemy.y+=dy/d*2;
+ }
+
+ keeper.y+=Math.sign(ball.y-keeper.y)*2;
+ keeper.y=Math.max(220,Math.min(300,keeper.y));
+
+ ball.x+=ball.vx;
+ ball.y+=ball.vy;
+ ball.vx*=.985;
+ ball.vy*=.985;
+
+ if(ball.y<20||ball.y>500){
+  ball.vy*=-.8;
+  ball.y=Math.max(20,Math.min(500,ball.y));
+ }
+
+ if(distance(player,ball)<30){
+  let a=Math.atan2(ball.y-player.y,ball.x-player.x);
+  ball.vx=Math.cos(a)*3.5;
+  ball.vy=Math.sin(a)*3.5;
+ }
+
+ if(distance(enemy,ball)<30){
+  let a=Math.atan2(ball.y-enemy.y,ball.x-enemy.x);
+  ball.vx=Math.cos(a)*3;
+  ball.vy=Math.sin(a)*3;
+ }
+
+ if(distance(keeper,ball)<30){
+  ball.vx=-Math.abs(ball.vx)-2;
+ }
+
+ if(ball.x<15||ball.x>885){
+  if(ball.y>205&&ball.y<315){
+   if(ball.x<15)red++;
+   else blue++;
+   document.getElementById("score").textContent=blue+" - "+red;
+   resetPositions();
+  }else{
+   ball.vx*=-.8;
+   ball.x=Math.max(15,Math.min(885,ball.x));
+  }
+ }
+}
+
+function resetPositions(){
+ player.x=250;player.y=260;
+ enemy.x=650;enemy.y=260;
+ keeper.y=260;
+ ball.x=450;ball.y=260;
+ ball.vx=0;ball.vy=0;
+}
+
+function restart(){
+ blue=0;red=0;time=90;over=false;
+ document.getElementById("score").textContent="0 - 0";
+ resetPositions();
+}
+
+function loop(){
+ update();
+ draw();
+ requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
